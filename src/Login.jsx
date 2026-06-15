@@ -29,7 +29,10 @@ export default function Login({ onSuccess }) {
         <input
           className={`login-input ${erreur ? 'err' : ''}`}
           type="password"
-          inputMode="numeric"
+          inputMode="text"
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
           autoFocus
           value={code}
           onChange={(e) => { setCode(e.target.value); setErreur(false); }}
