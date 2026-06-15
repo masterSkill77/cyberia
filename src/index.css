@@ -65,6 +65,7 @@ body {
 .champ select:focus, .champ input:focus, .prolong-input:focus {
   outline: none; border-color: var(--accent2);
 }
+.hint-occupe { font-size: 12px; color: var(--warn); }
 .presets { display: flex; gap: 6px; }
 .preset {
   background: var(--bg); color: var(--muted);

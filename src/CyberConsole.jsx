@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabaseClient';
 
 // ── Config ──────────────────────────────────────────────────────
-const POSTES = Array.from({ length: 12 }, (_, i) => `PC-${String(i + 1).padStart(2, '0')}`);
 const PRESETS = [30, 60, 120, 180]; // minutes
 const SEUIL_RAPPEL_MS = 5 * 60 * 1000; // alerte "bientôt fini" à 5 min de la fin
 
@@ -81,7 +80,7 @@ export default function CyberConsole({ onLogout }) {
   const [pret, setPret] = useState(false);
 
   // Formulaire d'ouverture
-  const [poste, setPoste] = useState(POSTES[0]);
+  const [poste, setPoste] = useState('');
   const [client, setClient] = useState('');
   const [duree, setDuree] = useState(60);
 
@@ -169,7 +168,8 @@ export default function CyberConsole({ onLogout }) {
   // ── Actions ───────────────────────────────────────────────────
   async function demarrer(e) {
     e?.preventDefault();
-    if (postesOccupes.has(poste)) return;
+    const nomPoste = poste.trim();
+    if (!nomPoste || postesOccupes.has(nomPoste)) return;
 
     const { data: ticket, error } = await supabase.rpc('next_ticket');
     if (error) { console.error(error); return; }
@@ -178,7 +178,7 @@ export default function CyberConsole({ onLogout }) {
     const nouvelle = {
       id: (crypto?.randomUUID?.() ?? `${debut}-${Math.floor(Math.random() * 1e6)}`),
       ticket,
-      poste,
+      poste: nomPoste,
       client: client.trim(),
       dureeMinutes: duree,
       debutAt: new Date(debut).toISOString(),
@@ -190,6 +190,7 @@ export default function CyberConsole({ onLogout }) {
     // Optimiste : l'abonnement réconciliera (insert idempotent par id).
     setSessions((prev) => [{ ...nouvelle, statut: 'ouverte' }, ...prev]);
     setClient('');
+    setPoste('');
 
     const { error: insErr } = await supabase.from('sessions').insert(toRow(nouvelle));
     if (insErr) {
@@ -247,13 +248,18 @@ export default function CyberConsole({ onLogout }) {
       <form className="ouvrir" onSubmit={demarrer}>
         <div className="champ">
           <label>Poste</label>
-          <select value={poste} onChange={(e) => setPoste(e.target.value)}>
-            {POSTES.map((p) => (
-              <option key={p} value={p} disabled={postesOccupes.has(p)}>
-                {p}{postesOccupes.has(p) ? ' — occupé' : ''}
-              </option>
-            ))}
-          </select>
+          <input
+            value={poste}
+            onChange={(e) => setPoste(e.target.value)}
+            placeholder="ex. PC-01"
+            list="postes-ouverts"
+          />
+          <datalist id="postes-ouverts">
+            {[...postesOccupes].map((p) => <option key={p} value={p} />)}
+          </datalist>
+          {postesOccupes.has(poste.trim()) && (
+            <span className="hint-occupe">⚠ poste déjà ouvert</span>
+          )}
         </div>
 
         <div className="champ grow">
@@ -281,7 +287,11 @@ export default function CyberConsole({ onLogout }) {
           </div>
         </div>
 
-        <button className="demarrer" type="submit" disabled={postesOccupes.has(poste)}>
+        <button
+          className="demarrer"
+          type="submit"
+          disabled={!poste.trim() || postesOccupes.has(poste.trim())}
+        >
           Démarrer
         </button>
       </form>
